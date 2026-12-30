@@ -1,0 +1,19 @@
+{
+  "section": 3,
+  "title": "Corporation Street to the Bullring",
+  "start": 1205,
+  "end": 1530,
+  "first": 1205.0,
+  "last": 1529.9,
+  "rows": 3250,
+  "keyframes": 408,
+  "points": 3141279,
+  "metres": 360,
+  "low_percent": 2.1,
+  "start_offset": 10.4,
+  "end_offset": 20.7,
+  "estimated_end": [
+    52.4781097,
+    -1.8949531
+  ]
+}

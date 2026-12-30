@@ -1,0 +1,19 @@
+{
+  "section": 1,
+  "title": "The Priory Queensway to Great Western Arcade",
+  "start": 80,
+  "end": 600,
+  "first": 80.0,
+  "last": 599.9,
+  "rows": 5200,
+  "keyframes": 651,
+  "points": 1959088,
+  "metres": 511,
+  "low_percent": 14.5,
+  "start_offset": 16.0,
+  "end_offset": 8.8,
+  "estimated_end": [
+    52.4822123,
+    -1.89764
+  ]
+}
