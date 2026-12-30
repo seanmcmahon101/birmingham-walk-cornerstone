@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The arena to the canal towpath | Cornerstone 3D</title>
+<style>
+:root{--ink:#1b1b19;--soft:#5f5e59;--line:#dddcd6;--bg:#fcfcfb;--true:#1b1b19;--fix:#257de0}
+*{box-sizing:border-box}body{margin:0;height:100vh;height:100dvh;overflow:hidden;font:14px/1.45 system-ui,sans-serif;color:var(--ink);background:#cfd8dc}
+canvas{display:block;position:fixed;inset:0;touch-action:none}
+#top,#bottom{position:fixed;left:12px;background:var(--bg);border-radius:8px}
+#top{top:12px;width:min(340px,calc(100vw - 24px));padding:12px;display:grid;gap:10px}
+#bottom{bottom:26px;right:12px;padding:10px 12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+img{width:100%;max-height:34vh;object-fit:contain;border-radius:4px;background:#e9e8e3;display:block}
+nav{display:flex;gap:6px;flex-wrap:wrap}nav button,nav a{background:none;color:var(--ink);border:1px solid var(--line);padding:5px 10px;min-width:0;border-radius:6px;text-decoration:none}
+nav button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button{font:inherit;padding:7px 14px;border:0;border-radius:6px;background:var(--ink);color:#fff;cursor:pointer;min-width:74px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--fix);outline-offset:2px}
+input[type=range]{flex:1;min-width:120px;accent-color:var(--ink)}label{display:flex;gap:7px;align-items:center;cursor:pointer}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr auto;gap:4px 9px;align-items:center;font-variant-numeric:tabular-nums}dd{margin:0}dd:last-of-type{text-align:right}
+[hidden]{display:none!important}i{width:22px;border-top:4px solid}#credit{position:fixed;right:12px;bottom:4px;font-size:11px}#credit a{color:inherit}#msg{color:var(--soft)}#msg:empty{display:none}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<div id="top"><nav id="drives" aria-label="Drive"></nav>
+<img id="cam" alt="View from the camera at the current position">
+<dl><i style="color:var(--fix)"></i><dd>Position from camera and map</dd><dd id="err"></dd><i class="true" style="color:var(--true)"></i><dd class="true">True route</dd><dd class="true"></dd></dl>
+<div id="src" style="color:var(--soft)"></div><div id="msg" role="status">Loading</div></div>
+<div id="bottom"><button id="play">Play</button><input id="t" type="range" min="0" value="0" aria-label="Position along the drive">
+<label><input type="checkbox" id="chase" checked>Chase camera</label><label><input type="checkbox" id="pts" checked>3D points</label><label id="camsl" hidden><input type="checkbox" id="cams" checked>Cameras</label><nav><a href="index.html">2D map</a><a href="../index.html">All sections</a></nav></div>
+<div id="credit">Map &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</div>
+<script type="module">
+import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {Line2} from 'three/addons/lines/Line2.js';import {LineGeometry} from 'three/addons/lines/LineGeometry.js';import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
+const $=q=>document.querySelector(q),SKY=0xcfd8dc;
+const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
+const S=new T.Scene();S.background=new T.Color(SKY);S.fog=new T.Fog(SKY,250,900);
+const C=new T.PerspectiveCamera(55,1,.5,3000),O=new OrbitControls(C,R.domElement);O.maxPolarAngle=1.5;O.enableDamping=true;
+const LOCAL=window.LOCAL;const mats=[];function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();mats.forEach(m=>m.resolution.set(innerWidth,innerHeight))}
+addEventListener('resize',size);
+const marker=new T.Group();{const m=(c,o)=>new T.MeshBasicMaterial({color:c,...o});
+  const body=new T.Mesh(new T.BoxGeometry(.8,.55,.45),m(0x257de0)),top=new T.Mesh(new T.BoxGeometry(.3,.14,.3),m(0x1757ac)),lens=new T.Mesh(new T.CylinderGeometry(.2,.2,.3,24).rotateX(Math.PI/2),m(0x1b1b19));
+  top.position.y=.34;lens.position.z=-.36;
+  const w=.95,h=.55,z=-1.9,q=[[-w,-h],[w,-h],[w,h],[-w,h]].map(([x,y])=>[x,y,z]),o=[0,0,-.3];
+  const f=new T.BufferGeometry();f.setAttribute('position',new T.Float32BufferAttribute(q.flatMap((a,i)=>[...o,...a,...q[(i+1)%4]]),3));
+  const e=new T.BufferGeometry();e.setAttribute('position',new T.Float32BufferAttribute(q.flatMap((a,i)=>[...o,...a,...a,...q[(i+1)%4]]),3));
+  marker.add(body,top,lens,new T.Mesh(f,m(0x257de0,{transparent:true,opacity:.22,side:T.DoubleSide,depthWrite:false})),new T.LineSegments(e,new T.LineBasicMaterial({color:0x1757ac})))}
+let walk=false,G=null,D=null,P=null,k=0,frac=0,playing=false,token=0,now='';
+const world=(x,y)=>[x-D.offset[0],-y-D.offset[2]];
+function line(pts,color,width,y){const g=new LineGeometry();g.setPositions(pts.flatMap(([x,z])=>[x,y,z]));const m=new LineMaterial({color,linewidth:width});m.resolution.set(innerWidth,innerHeight);mats.push(m);const l=new Line2(g,m);l.frustumCulled=false;return l}
+let fix,trail,cur,photo;
+// Camera shapes from D.cams: position, then its right, down and forward directions
+const corner=(c,sx,sy,d)=>[0,1,2].map(i=>c[i]-(i==1?0:D.offset[i])+d*(c[9+i]+sx*D.fov[0]*c[3+i]+sy*D.fov[1]*c[6+i]));
+const tip=c=>[c[0]-D.offset[0],c[1],c[2]-D.offset[2]];
+function shape(c,d){const o=tip(c),q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>corner(c,x,y,d));return q.flatMap((a,i)=>[...o,...a,...a,...q[(i+1)%4]])}
+const EVERY=3;
+function cameras(){trail=cur=photo=null;$('#camsl').hidden=!D.cams;if(!D.cams)return;
+  const seg=(a,c)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));const l=new T.LineSegments(g,new T.LineBasicMaterial({color:c}));l.frustumCulled=false;G.add(l);return l};
+  trail=seg(D.cams.filter((_,i)=>i%EVERY==0).flatMap(c=>shape(c,.9)),0x1757ac);cur=seg(shape(D.cams[0],3),0x1b1b19);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(new Array(12).fill(0),3));g.setAttribute('uv',new T.Float32BufferAttribute([0,1,1,1,1,0,0,0],2));g.setIndex([0,1,2,0,2,3]);
+  photo=new T.Mesh(g,new T.MeshBasicMaterial({side:T.DoubleSide}));photo.frustumCulled=false;const t=new T.CanvasTexture(document.createElement('canvas'));t.colorSpace=T.SRGBColorSpace;photo.material.map=t;G.add(photo)}
+function place(){const on=!!D.cams&&$('#cams').checked;marker.visible=!on;if(!D.cams)return;trail.visible=cur.visible=photo.visible=on;
+  trail.geometry.setDrawRange(0,Math.ceil(k/EVERY)*16);const c=D.cams[k];
+  cur.geometry.attributes.position.array.set(shape(c,3));cur.geometry.attributes.position.needsUpdate=true;
+  photo.geometry.attributes.position.array.set([[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([x,y])=>corner(c,x,y,3)));photo.geometry.attributes.position.needsUpdate=true}
+// through a canvas: three.js would take the size of the picture on the page, not its own
+function paint(){const i=$('#cam');if(!photo||!i.complete||!i.naturalWidth)return;const t=photo.material.map,c=t.image;
+  if(c.width!=i.naturalWidth||c.height!=i.naturalHeight){c.width=i.naturalWidth;c.height=i.naturalHeight;t.dispose()}c.getContext('2d').drawImage(i,0,0);t.needsUpdate=true}
+$('#cam').onload=paint;
+async function load(n){
+  const my=++token;now=n;playing=false;$('#play').textContent='Play';$('#msg').textContent='Loading';
+  document.querySelectorAll('#drives button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n==n));
+  const [d,b]=LOCAL?[LOCAL.json,Uint8Array.from(atob(LOCAL.bin),c=>c.charCodeAt(0)).buffer]:await Promise.all([fetch(`scene/${n}.json`,{cache:'no-cache'}).then(r=>r.json()),fetch(`scene/${n}.bin`,{cache:'no-cache'}).then(r=>r.arrayBuffer())]);if(my!=token)return;
+  if(G){S.remove(G);G.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()})}mats.length=0;
+  D=d;walk=!!D.video&&(D.spacing||9)<1;G=new T.Group();S.add(G);const N=D.cum.at(-1);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Uint16Array(b,0,N*3),3));g.setAttribute('color',new T.BufferAttribute(new Uint8Array(b,N*6,N*3),3,true));
+  P=new T.Points(g,new T.PointsMaterial({size:D.detail?.09:D.size||.22,vertexColors:true}));P.frustumCulled=false;P.scale.setScalar(D.unit||.02);P.position.y=-1;P.visible=$('#pts').checked;G.add(P);
+  const L=new T.TextureLoader();L.setCrossOrigin('anonymous');
+  for(const [x,y,...c] of D.tiles){const q=new T.BufferGeometry(),w=[0,1,2,3].map(i=>world(c[2*i],c[2*i+1]));
+    q.setAttribute('position',new T.Float32BufferAttribute([0,3,1,1,3,2].flatMap(i=>[w[i][0],D.detail?-.25:-.05,w[i][1]]),3));q.setAttribute('uv',new T.Float32BufferAttribute([0,1,0,0,1,1,1,1,0,0,1,0],2));
+    const m=new T.MeshBasicMaterial({color:0xe6e6e2,side:T.DoubleSide});G.add(new T.Mesh(q,m));
+    L.load(`https://tile.openstreetmap.org/${D.zoom}/${x}/${y}.png`,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=R.capabilities.getMaxAnisotropy();m.map=t;m.color.set(0xffffff);m.needsUpdate=true})}
+  D.fix=D.track.map(p=>world(p[1],p[2]));const truth=D.track[0].length>4;document.querySelectorAll('.true').forEach(e=>e.hidden=!truth);
+  if(truth)G.add(line(D.track.map(p=>world(p[4],p[5])),0x1b1b19,4,.12));fix=line(D.fix,0x257de0,6,D.video?.6:.25);G.add(fix,marker);cameras();
+  $('#t').max=D.track.length-1;$('#msg').textContent='';$('#src').textContent=D.video?`${D.length} m from ordinary video. Heights are relative to the road.`:D.detail?'150 m at full detail: every depth pixel, placed by LoopMap\'s own path.':`Camera motion from ${D.source=='loopmap'?'LoopMap':'basic odometry'}, middle run of three${D.smooth?', smoothed afterwards':''}. Heights are relative to the road.`;k=0;frac=0;show();aim(1)}
+function show(){const p=D.track[k];$('#t').value=k;$('#cam').src=`frames/${D.frames||now}/${p[0]}.jpg`;$('#err').textContent=p.length>4?Math.hypot(p[1]-p[4],p[2]-p[5]).toFixed(1)+' m off':'';P.geometry.setDrawRange(0,D.cum[k]);place()}
+const eye=new T.Vector3(),look=new T.Vector3();
+function aim(a){
+  const p=D.fix[k],q=D.fix[Math.min(k+1,D.fix.length-1)],x=p[0]+(q[0]-p[0])*frac,z=p[1]+(q[1]-p[1])*frac;
+  const a0=D.track[k][3],a1=D.track[Math.min(k+1,D.track.length-1)][3],h=(a0+(((a1-a0+540)%360+360)%360-180)*frac)*Math.PI/180;
+  marker.position.set(x,walk?1.5:1.7,z);marker.scale.setScalar(walk?1:1.9);marker.rotation.y=-h;fix.geometry.instanceCount=k;
+  if($('#chase').checked){const b=walk?13:26,u=walk?7.5:17,f=walk?8:12;eye.set(x-Math.sin(h)*b,u,z+Math.cos(h)*b);look.set(x+Math.sin(h)*f,1,z-Math.cos(h)*f);C.position.lerp(eye,a);O.target.lerp(look,a)}}
+let last=performance.now();const SPEED=7;
+function tick(t){requestAnimationFrame(tick);const dt=Math.min((t-last)/1000,.1);last=t;if(D&&P){
+  if(playing){frac+=dt*SPEED;const s=Math.floor(frac);frac-=s;if(s){k=Math.min(k+s,D.track.length-1);show();if(k==D.track.length-1){frac=0;playing=false;$('#play').textContent='Play'}}}
+  aim(1-Math.exp(-dt*3.5))}O.update();R.render(S,C)}
+$('#play').onclick=()=>{if(!D)return;if(k>=D.track.length-1){k=0;frac=0;show()}playing=!playing;$('#play').textContent=playing?'Pause':'Play'};
+$('#t').oninput=e=>{k=+e.target.value;frac=0;show()};$('#cams').onchange=place;$('#pts').onchange=e=>{if(P)P.visible=e.target.checked};
+R.domElement.addEventListener('pointerdown',()=>{$('#chase').checked=false});
+size();requestAnimationFrame(tick);
+const names=LOCAL?['video']:(await fetch('scene/index.json',{cache:'no-cache'}).then(r=>r.json()));
+$('#drives').hidden=true;$('#drives').replaceChildren(...names.map(n=>{const b=document.createElement('button');b.textContent={'0018detail':'0018 close-up',boreas:'Boreas (Toronto)',boreasloop:'Boreas turn-around, one run'}[n]||n;b.dataset.n=n;b.onclick=()=>load(n);return b}));
+if(names.length)await load(names.includes(location.hash.slice(1))?location.hash.slice(1):names[0]);else $('#msg').textContent='No drives are ready yet.';
+window.view={go:i=>{k=i;frac=0;show();aim(1)},far:()=>{$('#chase').checked=false;const p=D.fix[k];C.position.set(p[0]+90,110,p[1]+90);O.target.set(p[0],0,p[1])}};
+</script></body></html>

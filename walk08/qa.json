@@ -1,0 +1,19 @@
+{
+  "section": 8,
+  "title": "Centenary Square and Broad Street",
+  "start": 3460,
+  "end": 3868,
+  "first": 3460.0,
+  "last": 3867.9,
+  "rows": 4080,
+  "keyframes": 511,
+  "points": 2628967,
+  "metres": 347,
+  "low_percent": 7.3,
+  "start_offset": 11.1,
+  "end_offset": 36.6,
+  "estimated_end": [
+    52.478144,
+    -1.9115015
+  ]
+}

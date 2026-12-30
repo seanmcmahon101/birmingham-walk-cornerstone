@@ -1,0 +1,19 @@
+{
+  "section": 10,
+  "title": "The arena to the canal towpath",
+  "start": 4380,
+  "end": 4810,
+  "first": 4380.0,
+  "last": 4809.9,
+  "rows": 4300,
+  "keyframes": 539,
+  "points": 1682524,
+  "metres": 374,
+  "low_percent": 9.0,
+  "start_offset": 3.5,
+  "end_offset": 60.9,
+  "estimated_end": [
+    52.4783754,
+    -1.9116891
+  ]
+}
