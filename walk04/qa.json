@@ -1,0 +1,19 @@
+{
+  "section": 4,
+  "title": "St Martin\u2019s Walk and the church",
+  "start": 1530,
+  "end": 1895,
+  "first": 1530.0,
+  "last": 1894.9,
+  "rows": 3650,
+  "keyframes": 458,
+  "points": 2553499,
+  "metres": 383,
+  "low_percent": 15.3,
+  "start_offset": 6.2,
+  "end_offset": 11.2,
+  "estimated_end": [
+    52.4780584,
+    -1.8946866
+  ]
+}

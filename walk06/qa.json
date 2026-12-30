@@ -1,0 +1,19 @@
+{
+  "section": 6,
+  "title": "New Street to Victoria Square",
+  "start": 2422,
+  "end": 2875,
+  "first": 2422.0,
+  "last": 2874.9,
+  "rows": 4530,
+  "keyframes": 568,
+  "points": 1480384,
+  "metres": 576,
+  "low_percent": 16.9,
+  "start_offset": 6.4,
+  "end_offset": 42.3,
+  "estimated_end": [
+    52.4795526,
+    -1.9039366
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "section": 7,
+  "title": "Chamberlain Square to the Library",
+  "start": 2875,
+  "end": 3460,
+  "first": 2875.0,
+  "last": 3459.9,
+  "rows": 5850,
+  "keyframes": 733,
+  "points": 1863133,
+  "metres": 593,
+  "low_percent": 28.9,
+  "start_offset": 14.8,
+  "end_offset": 179.1,
+  "estimated_end": [
+    52.4807019,
+    -1.9092133
+  ]
+}
