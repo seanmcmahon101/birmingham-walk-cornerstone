@@ -24,8 +24,9 @@ const legend=L.control({position:'bottomleft'});legend.onAdd=()=>{const box=L.Do
 let idx=0,active=-1,timer=null,playAt,videoAt;
 function point(row){return [row[1],row[2]]}
 function pick(e,seg){let here=e.latlng,best=Infinity,found=seg.offset;seg.rows.forEach((r,i)=>{const d=here.distanceTo(point(r));if(d<best){best=d;found=seg.offset+i}});pause();show(found)}
+segments.forEach((s,j)=>{s.offset=flat.length;s.rows.forEach(r=>flat.push([s,r,j]))});
+const fit=()=>m.fitBounds(L.latLngBounds(flat.map(q=>point(q[1]))).pad(.12),{animate:false});fit();el('fit').onclick=fit;
 segments.forEach((s,j)=>{
- s.offset=flat.length;s.rows.forEach(r=>flat.push([s,r,j]));
  const opt=new Option(String(s.section).padStart(2,'0')+' · '+s.title,j);el('section').add(opt);
  const layer=L.layerGroup().addTo(m);group.push(layer);
  L.polyline(s.rows.map(point),{weight:9,color:'#fff',opacity:.85}).on('click',e=>pick(e,s)).addTo(layer);
@@ -39,7 +40,6 @@ segments.forEach((s,j)=>{
  L.circleMarker(point(s.rows[0]),{radius:5,color:'#fff',weight:2,fillColor:'#173831',fillOpacity:1}).addTo(m).bindTooltip(s.title).on('click',()=>{pause();show(s.offset)})
 });
 const marker=L.circleMarker(point(flat[0][1]),{radius:9,color:'#fff',weight:3,fillColor:'#00685b',fillOpacity:1}).addTo(m);
-const fit=()=>m.fitBounds(L.latLngBounds(flat.map(q=>point(q[1]))).pad(.12),{animate:false});fit();el('fit').onclick=fit;
 el('meta').textContent=segments.length+' sections · '+(segments.reduce((v,s)=>v+s.metres,0)/1000).toFixed(2)+' km estimated · '+(segments.reduce((v,s)=>v+s.points,0)/1e6).toFixed(1)+'M 3D points';
 el('scrub').max=flat.length-1;
 function show(i){idx=Math.min(flat.length-1,Math.max(0,i));const [s,r,j]=flat[idx],folder='walk'+String(s.section).padStart(2,'0')+'/';
